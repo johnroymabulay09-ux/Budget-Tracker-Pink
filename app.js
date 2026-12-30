@@ -1,0 +1,81 @@
+const KEY='pinkbudget-data';
+const $=id=>document.getElementById(id);
+let data={expenses:[],money:[],until:'',memory:{}},editing=null,picked=false,broken=false;
+try{const s=localStorage.getItem(KEY);if(s)data=JSON.parse(s)}catch{broken=true;alert('Could not read saved data. Nothing will be overwritten. Restore a backup.')}
+function fix(d){d.money||=[];d.until||='';d.memory||={};d.expenses.forEach(e=>{if(!CATS.includes(e.category))e.category='Others'});return d}
+fix(data);
+const peso=n=>'₱'+n.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const save=()=>{if(broken)return false;try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch{alert('Not saved. Phone storage may be full.');return false}};
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+CATS.forEach(c=>$('cat').add(new Option(c)));
+$('month').value=ymd(new Date()).slice(0,7);
+function row(e){
+  const inc=!e.what,b=el('button','','item'),l=el('span',inc?'Money added':e.what);
+  l.append(el('br',''),el('small',inc?e.date:`${e.date}, ${e.category}${e.notes?', '+e.notes:''}`));
+  b.append(l,el('b',(inc?'+':'')+peso(e.amount)));
+  b.onclick=inc?()=>{if(confirm('Delete this added money?')){data.money=data.money.filter(x=>x.id!==e.id);save();render()}}:()=>open(e);
+  return b;
+}
+function render(){
+  const m=$('month').value||ymd(new Date()).slice(0,7),inM=e=>e.date.startsWith(m);
+  const list=data.expenses.filter(inM),spent=sum(list),t=totals(data.expenses),g=budget(data);
+  const newest=a=>[...a].sort((x,y)=>y.date.localeCompare(x.date)||y.id-x.id);
+  const all=data.expenses.concat(data.money);
+  $('left').textContent=peso(g.left);
+  $('daily').textContent=!data.money.length?'Tap Add money to start.':g.left<0?'⚠️ You spent more than you have.':g.days>0?`${peso(g.perDay)} per day for ${g.days} day${g.days>1?'s':''}`:'Pick a new end date below.';
+  $('summary').className=g.left<0?'over':'';
+  $('until').value=data.until;
+  const count={};data.expenses.forEach(e=>{const k=norm(e.what)+'|'+e.amount;(count[k]||={e,n:0}).n++});
+  $('chips').replaceChildren(...Object.values(count).filter(c=>c.n>1).sort((a,b)=>b.n-a.n).slice(0,4).map(({e})=>{const b=el('button',`${e.what} ${peso(e.amount)}`);b.onclick=()=>{if(confirm(`Add ${e.what}, ${peso(e.amount)}?`)){data.expenses.push({...e,id:Date.now(),date:ymd(new Date()),notes:''});save();render()}};return b}));
+  $('list').replaceChildren(...newest(all).slice(0,8).map(row));
+  $('all').replaceChildren(...newest(all.filter(inM)).map(row));
+  $('spent').textContent=peso(spent);$('today').textContent=peso(t.today);$('week').textContent=peso(t.week);
+  $('cats').replaceChildren(...CATS.map(c=>{const v=sum(list.filter(e=>e.category===c)),d=el('div',`${c}: ${peso(v)}`),b=el('div','','bar');b.style.width=(spent?v/spent*100:0)+'%';d.append(b);return d}));
+  const months=[...new Set(data.expenses.map(e=>e.date.slice(0,7)))].sort().reverse();
+  $('history').replaceChildren(...months.map(k=>{const b=el('button','','item');b.append(el('span',k),el('b',peso(sum(data.expenses.filter(e=>e.date.startsWith(k))))));b.onclick=()=>{$('month').value=k;render();scrollTo(0,0)};return b}));
+}
+function open(e){
+  editing=e;picked=false;$('form').reset();
+  $('date').value=e?e.date:ymd(new Date());
+  $('cat').value=e?e.category:'Others';
+  if(e){$('amount').value=e.amount;$('what').value=e.what;$('notes').value=e.notes}
+  $('del').hidden=!e;$('dlg').showModal();if(!e)$('amount').focus();
+}
+$('add').onclick=()=>open(null);
+$('cancel').onclick=()=>$('dlg').close();
+$('what').oninput=()=>{if(!picked)$('cat').value=categorize($('what').value,data.memory)};
+$('cat').onchange=()=>picked=true;
+$('form').onsubmit=ev=>{
+  ev.preventDefault();
+  const what=$('what').value.trim(),amount=Math.round($('amount').value*100)/100;
+  if(!what||!(amount>0))return alert('Enter an amount and what you spent on.');
+  const item={id:editing?editing.id:Date.now(),what,amount,date:$('date').value,category:$('cat').value,notes:$('notes').value.trim()};
+  if(picked)data.memory[norm(what)]=item.category;
+  data.expenses=data.expenses.filter(e=>e.id!==item.id).concat(item);
+  save();$('month').value=item.date.slice(0,7);$('dlg').close();render();
+};
+$('del').onclick=()=>{if(confirm('Delete this expense?')){data.expenses=data.expenses.filter(e=>e.id!==editing.id);save();$('dlg').close();render()}};
+$('until').onchange=()=>{data.until=$('until').value;save();render()};
+$('addmoney').onclick=()=>{$('mform').reset();$('mdlg').showModal();$('money').focus()};
+$('mcancel').onclick=()=>$('mdlg').close();
+$('mform').onsubmit=ev=>{ev.preventDefault();const amount=Math.round($('money').value*100)/100;if(!(amount>0))return;data.money.push({id:Date.now(),amount,date:ymd(new Date())});save();$('mdlg').close();render()};
+$('toggle').onclick=()=>{const more=$('more').hidden;$('more').hidden=!more;$('home').hidden=more;$('toggle').textContent=more?'Back':'History and backup';scrollTo(0,0)};
+$('month').onchange=render;
+$('export').onclick=async()=>{
+  const f=new File([JSON.stringify(data)],`pinkbudget-backup-${ymd(new Date())}.json`,{type:'application/json'});
+  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}
+  const a=el('a','');a.href=URL.createObjectURL(f);a.download=f.name;a.click();
+};
+$('restore').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  try{
+    const d=JSON.parse(await $('file').files[0].text());
+    if(!Array.isArray(d.expenses)||!d.expenses.every(e=>typeof e.what==='string'&&e.amount>0&&/^\d{4}-\d\d-\d\d$/.test(e.date)))throw 0;
+    if(confirm('Replace all current data with this backup?')){data=fix(d);broken=false;save();render()}
+  }catch{alert('That file is not a My Budget backup.')}
+  $('file').value='';
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+navigator.serviceWorker?.register('sw.js');
+navigator.storage?.persist?.();
+render();
