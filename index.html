@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>My Budget Pink</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Budget Pink">
+<meta name="theme-color" content="#fff1f5">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#fff1f5;--card:#ffffff;--g:#b4406c;--w:#4a2b3a;--m:#85606f;--r:#b3261e;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--w);font:17px -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 100px);max-width:520px;margin:auto}
+h1{font-size:44px;margin:4px 0}h2{font-size:18px;margin:28px 0 8px}small,.m{color:var(--m);font-size:14px}
+input,select,textarea,button{font:inherit;color:var(--w);background:var(--card);border:1px solid #f3cedb;border-radius:12px;padding:12px;width:100%;min-height:48px}
+button{font-weight:600}.p{background:var(--g);color:var(--bg);border:0}[hidden]{display:none!important}h1{letter-spacing:-1px;font-variant-numeric:tabular-nums}#summary{background:var(--card);border-radius:18px;padding:20px;margin-bottom:12px}#bar{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);max-width:488px;margin:auto;display:flex;gap:8px}#bar button{min-height:60px}#chips{display:flex;gap:8px;flex-wrap:wrap}#chips button{width:auto}
+.row{display:flex;gap:8px;margin:8px 0}.row>div{flex:1}
+.item{display:flex;justify-content:space-between;gap:12px;text-align:left;margin:6px 0;font-weight:400}
+progress{width:100%;height:12px;accent-color:var(--g)}.over,.over h1{color:var(--r)}.over progress{accent-color:var(--r)}
+.bar{height:10px;background:var(--g);border-radius:5px;margin:4px 0 12px}
+dialog{background:var(--bg);color:var(--w);border:0;border-radius:20px 20px 0 0;width:100%;max-width:520px;margin:auto auto 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px)}
+dialog::backdrop{background:#000a}label{display:block;margin:10px 0;color:var(--m);font-size:14px}
+body{font-family:"Avenir Next",Avenir,"Segoe UI",sans-serif;font-weight:500;line-height:1.45}
+h1{font-size:48px;font-weight:600;letter-spacing:-.5px;line-height:1.15;margin:6px 0 10px}
+h2{font-size:17px;font-weight:600;margin:28px 0 10px}
+b,button{font-weight:600}
+input,select,textarea,button{border-radius:14px}
+input,select,textarea{margin-top:6px}
+input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;text-align:left}
+#summary{padding:22px}
+.item{border-color:transparent;padding:14px 16px;align-items:center;font-weight:500}
+.item b{white-space:nowrap;font-variant-numeric:tabular-nums}
+#toggle{margin-top:24px;background:none;color:var(--m)}
+#bar button{box-shadow:0 0 0 6px var(--bg)}
+input,select,textarea{font-size:17px}
+html{touch-action:manipulation}
+#summary{background:linear-gradient(150deg,#ffd3e1,#ffe9dc);border-radius:30px;text-align:center;padding:30px 20px}
+#summary .m,#daily{color:#6d3a50}.over #daily{color:var(--r)}
+input,select,textarea,button{border-radius:22px}
+.item{box-shadow:0 4px 14px #b4406c14}
+h2{color:var(--g)}
+dialog{border-radius:32px 32px 0 0}dialog::backdrop{background:#4a2b3a66}
+</style></head><body>
+<section id="summary"><span class="m">Money left</span><h1 id="left"></h1><div id="daily"></div></section>
+<main id="home"><label>Money should last until<input type="date" id="until"></label>
+<div id="chips"></div>
+<h2>Recent</h2><div id="list"></div></main>
+<main id="more" hidden><label>Month<input type="month" id="month"></label>
+<div>Spent this month: <b id="spent"></b></div>
+<div class="row"><div><small>Today</small><br><b id="today"></b></div><div><small>This week</small><br><b id="week"></b></div></div>
+<h2>Categories</h2><div id="cats"></div>
+<h2>Entries</h2><div id="all"></div>
+<h2>Monthly history</h2><div id="history"></div>
+<h2>Backup</h2><div class="row"><button id="export">Export backup</button><button id="restore">Restore backup</button></div></main>
+<button id="toggle">History and backup</button>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<div id="bar"><button id="addmoney">+ Add money</button><button class="p" id="add">+ Add expense</button></div>
+<dialog id="mdlg"><form id="mform"><label>Money received (₱)<input id="money" type="number" inputmode="decimal" step="0.01" min="0.01" required></label><button class="p">Save</button><div class="row"><button type="button" id="mcancel">Cancel</button></div></form></dialog>
+<dialog id="dlg"><form id="form">
+<label>Amount (₱)<input id="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
+<label>What did you spend on?<input id="what" required placeholder="e.g. pamasahe, milk tea"></label>
+<label>Category<select id="cat"></select></label>
+<label>Date<input id="date" type="date" required></label>
+<label>Notes<textarea id="notes" rows="2"></textarea></label>
+<button class="p">Save</button>
+<div class="row"><button type="button" id="cancel">Cancel</button><button type="button" id="del">Delete</button></div>
+</form></dialog>
+<script src="logic.js"></script><script src="app.js"></script>
+</body></html>
