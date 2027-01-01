@@ -43,26 +43,33 @@ dialog{border-radius:32px 32px 0 0}dialog::backdrop{background:#4a2b3a66}
 #summary{background:#FDF0BC}#summary .m,#daily{color:#466949}#left{color:#466949}.over #left,.over #daily{color:var(--r)}
 .p{background:#BFCF86;color:#2f4a32}#addmoney{background:#F8989D;border-color:#F8989D;color:#3f2427}
 progress{accent-color:#A4B565}.bar{background:#A4B565}h2{color:#466949;background:#C3CAA1;border-radius:14px;padding:8px 14px}.item{box-shadow:0 4px 14px #46694914}dialog::backdrop{background:#46694966}
+.nav button{width:56px;flex:none}.nav input{margin:0;flex:1;min-width:0}
+[aria-pressed=true]{background:#A4B565;border-color:#466949;color:#1f3322}
+.card{background:var(--card);border-radius:20px;padding:16px;margin:10px 0}.card .line{display:flex;justify-content:space-between;gap:8px}
+.card .bar{margin:8px 0 4px}.card.over .bar{background:var(--r)}summary{padding:14px 0;font-weight:600}#total{font-weight:600;min-height:24px}
 </style></head><body>
 <section id="summary"><span class="m">Money left</span><h1 id="left"></h1><div id="daily"></div></section>
 <main id="home"><label>Money should last until<input type="date" id="until"></label>
 <div id="chips"></div>
 <h2>Recent</h2><div id="list"></div></main>
-<main id="more" hidden><label>Month<input type="month" id="month"></label>
-<div>Spent this month: <b id="spent"></b></div>
-<div class="row"><div><small>Today</small><br><b id="today"></b></div><div><small>This week</small><br><b id="week"></b></div></div>
-<h2>Categories</h2><div id="cats"></div>
+<main id="more" hidden><h2>Monthly summary</h2>
+<div class="row nav"><button id="prev" aria-label="Previous month">‹</button><input type="month" id="month"><button id="next" aria-label="Next month">›</button></div>
+<div id="sum"></div>
+<details><summary>Set budgets (optional)</summary><small>Monthly amounts. Leave blank for none.</small><div id="budgets"></div></details>
 <h2>Entries</h2><div id="all"></div>
 <h2>Monthly history</h2><div id="history"></div>
 <h2>Backup</h2><div class="row"><button id="export">Export backup</button><button id="restore">Restore backup</button></div></main>
-<button id="toggle">History and backup</button>
+<button id="toggle">Monthly summary</button>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <div id="bar"><button id="addmoney">+ Add money</button><button class="p" id="add">+ Add expense</button></div>
 <dialog id="mdlg"><form id="mform"><label>Money received (₱)<input id="money" type="number" inputmode="decimal" step="0.01" min="0.01" required></label><button class="p">Save</button><div class="row"><button type="button" id="mcancel">Cancel</button></div></form></dialog>
 <dialog id="dlg"><form id="form">
-<label>Amount (₱)<input id="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
+<label>Amount (₱)<input id="amount" inputmode="decimal" required placeholder="0" autocomplete="off"></label>
+<div class="row"><button type="button" data-op="+">+ Add amount</button><button type="button" data-op="×">× Times</button></div>
+<div id="total"></div>
 <label>What did you spend on?<input id="what" required placeholder="e.g. pamasahe, milk tea"></label>
-<label>Category<select id="cat"></select></label>
+<div class="row" id="cats"><button type="button" data-cat="Needs">Needs</button><button type="button" data-cat="Wants">Wants</button></div>
+<label id="typebox">Type of want<select id="type"></select></label>
 <label>Date<input id="date" type="date" required></label>
 <label>Notes<textarea id="notes" rows="2"></textarea></label>
 <button class="p">Save</button>
