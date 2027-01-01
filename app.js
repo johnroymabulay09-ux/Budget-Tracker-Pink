@@ -38,12 +38,13 @@ function render(){
   const newest=a=>[...a].sort((x,y)=>y.date.localeCompare(x.date)||y.id-x.id);
   const all=data.expenses.concat(data.money);
   $('left').textContent=peso(g.left);
-  $('daily').textContent=!data.money.length?'Tap Add money to start.':g.left<0?'⚠️ You spent more than you have.':g.days>0?`${peso(g.perDay)} per day for ${g.days} day${g.days>1?'s':''}`:'Pick a new end date below.';
+  const inc=sum(data.money);$('inc').textContent=peso(inc);
+  $('exp').textContent=peso(data.money.length?Math.round((inc-g.left)*100)/100:sum(data.expenses));
+  $('daily').textContent=!data.money.length?'Tap Add money to start.':g.left<0?'You spent more than you have.':g.days>0?`${peso(g.perDay)} per day for ${g.days} day${g.days>1?'s':''}`:'Set an end date in My Budget.';
   $('summary').className=g.left<0?'over':'';
   $('until').value=data.until;
   const count={};data.expenses.forEach(e=>{const k=norm(e.what)+'|'+e.amount;(count[k]||={e,n:0}).n++});
-  $('chips').replaceChildren(...Object.values(count).filter(c=>c.n>1).sort((a,b)=>b.n-a.n).slice(0,4).map(({e})=>{const b=el('button',`${e.what} ${peso(e.amount)}`);b.onclick=()=>{if(confirm(`Add ${e.what}, ${peso(e.amount)}?`)){data.expenses.push({...e,id:Date.now(),date:ymd(new Date()),notes:''});save();render()}};return b}));
-  $('list').replaceChildren(...newest(all).slice(0,8).map(row));
+  $('chips').replaceChildren(...Object.values(count).filter(c=>c.n>1).sort((a,b)=>b.n-a.n).slice(0,4).map(({e})=>{const b=el('button',`${e.what} ${peso(e.amount)}`);b.onclick=()=>{if(confirm(`Add ${e.what}, ${peso(e.amount)}?`)){data.expenses.push({...e,id:Date.now(),date:ymd(new Date()),notes:''});save();$('dlg').close();render()}};return b}));
   $('all').replaceChildren(...newest(all.filter(inM)).map(row));
     const s=summary(data,m);
   const top=el('div','','card');
@@ -57,7 +58,7 @@ function open(e){
   $('date').value=e?e.date:ymd(new Date());
   typed=false;setCat(e?e.category:'Needs');$('type').value=e?.type||'Other';$('total').textContent='';
   if(e){$('amount').value=e.amount;$('what').value=e.what;$('notes').value=e.notes}
-  $('del').hidden=!e;$('dlg').showModal();if(!e)$('amount').focus();
+  $('del').hidden=!e;$('chips').hidden=!!e;$('dlg').showModal();
 }
 $('add').onclick=()=>open(null);
 $('cancel').onclick=()=>$('dlg').close();
@@ -80,7 +81,12 @@ $('until').onchange=()=>{data.until=$('until').value;save();render()};
 $('addmoney').onclick=()=>{$('mform').reset();$('mdlg').showModal();$('money').focus()};
 $('mcancel').onclick=()=>$('mdlg').close();
 $('mform').onsubmit=ev=>{ev.preventDefault();const amount=Math.round($('money').value*100)/100;if(!(amount>0))return;data.money.push({id:Date.now(),amount,date:ymd(new Date())});save();$('mdlg').close();render()};
-$('toggle').onclick=()=>{const more=$('more').hidden;$('more').hidden=!more;$('home').hidden=more;$('toggle').textContent=more?'Back':'Monthly summary';scrollTo(0,0)};
+function go(page){
+  for(const m of document.querySelectorAll('main'))m.hidden=m.id!==page;
+  $('back').hidden=page==='home';$('monthbar').hidden=page!=='history2'&&page!=='summary2';
+  if(page!=='home')render();scrollTo(0,0);
+}
+for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>go(b.dataset.go);
 $('month').onchange=render;
 const move=n=>{const [y,m]=($('month').value||ymd(new Date())).split('-').map(Number);$('month').value=ymd(new Date(y,m-1+n,1)).slice(0,7);render()};
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
